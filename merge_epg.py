@@ -60,12 +60,14 @@ def main():
                 # Stop, so yesterday's good file (and your assignments) stay intact.
                 sys.exit(f"FAILED on {tag}: {err}\nOld guide left unchanged.")
 
-        ids, used, channels = {}, set(), []
+        ids, used, seen, channels = {}, set(), set(), []
         for tag, cid, ch in found:
-            if (tag, cid) in ids:
-                continue
+            name = "".join(c for c in (ch.findtext("display-name") or "").casefold() if c.isalnum())
+            if (tag, cid) in ids or (cid, name) in seen:
+                continue  # true duplicate: same ID and same name
+            seen.add((cid, name))
             new = cid
-            if new in used:
+            if new in used:  # same ID, different name: keep both
                 new = f"{cid}@{tag}"
                 for d in ch.findall("display-name"):
                     d.text = f"{d.text} [{tag}]"
