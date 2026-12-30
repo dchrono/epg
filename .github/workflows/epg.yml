@@ -1,0 +1,18 @@
+name: Build EPG
+on:
+  schedule:
+    - cron: "0 10 * * *"   # daily, 10:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 merge_epg.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view epg || gh release create epg --title EPG --notes "Merged guide"
+          gh release upload epg merged_epg.xml.gz --clobber
