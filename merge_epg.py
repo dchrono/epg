@@ -29,6 +29,7 @@ SOURCES = [
     ("samsung-us", "https://i.mjh.nz/SamsungTVPlus/us.xml.gz"),
     ("plex-us", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/us.xml"),
     ("plex-gb", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/gb.xml"),
+    ("share-all", E + "ALL_SOURCES1.xml.gz"),
     # Dedicated EPGshare source for placeholder channels and their programme data.
     ("dummy", E + "DUMMY_CHANNELS.xml.gz"),
 ]
@@ -94,7 +95,13 @@ ALIASES = {
     "WeTV": ["WE tv"], "Discovery Science": ["Science"], "SyFy": ["Syfy"],
     "FS1": ["Fox Sports 1"], "FS2": ["Fox Sports 2"], "NHL": ["NHL Network"],
     "MLB": ["MLB Network"], "NBA Network": ["NBA TV"], "Food": ["Food Network"],
-    "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere", "PEACOCKTV - MovieSphere by Lionsgate"],
+    "Showtime": ["Paramount+ with Showtime"],
+    "MovieSphere by Lionsgate": [
+        "MovieSphere",
+        "MovieSphere.au",
+        "MovieSphere AU",
+        "PEACOCKTV - MovieSphere by Lionsgate",
+    ],
     "BOUNCE": ["Bounce TV", "Bounce"],
     "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
@@ -115,6 +122,7 @@ PINNED_CHANNELS = {
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
     "OUTtv Proud": ["OUTtvProud", "OUTtv Proud"],
     "POSITV": ["POITIV", "POSITIV TV", "POSITV TV", "POSITIV", "POSI TV"],
+    "MovieSphere AU": ["MovieSphere.au", "MovieSphere AU", "MovieSphere by Lionsgate"],
     "At the Movies by WB": ["At the Movies (WB)", "At the Movies by Warner Bros.", "At the Movies"],
     "Classic Cinema by WB": ["Classic Cinema (WB)", "Classic Cinema by Warner Bros.", "Classic Cinema"],
     "Star Movies": ["Star Movies", "Star Movies HD", "Star Movies Select HD"],
@@ -123,7 +131,7 @@ PINNED_CHANNELS = {
 # Keep everything from these sources (Greek names are often in Greek letters)
 KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
 NOISE = {"hd", "fhd", "uhd", "sd", "hdtv", "channel", "network", "the", "east", "feed",
-         "us", "us2", "ca", "ca2", "uk", "uk1"}
+         "us", "us2", "ca", "ca2", "uk", "uk1", "au"}
 CALLS = re.compile(r"(?<![A-Z])(" + "|".join(STATIONS) + r")(?:[-.]?(?:DT|TV|HD|LD|CD)\d?)?(?![A-Z])")
 RADIO_WORD = re.compile(r"(?<![A-Z0-9])radio(?![A-Z0-9])", re.I)
 RADIO_SUFFIX = re.compile(r"(?:^|[._-])(?:fm|am)(?:[._-]|\d|$)", re.I)
@@ -273,3 +281,14 @@ def main():
 
 if __name__ == "__main__":
     main()
+```[cite: 1]
+
+### Verification
+1. Run `python3 merge_epg.py` and verify `Downloading share-all` succeeds without `FAILED on share-all`.
+2. Confirm stdout does not list your `channels.txt` MovieSphere entry under `No name match`.
+3. Note on runtime/size: `ALL_SOURCES1.xml.gz` is typically much larger than regional feeds, so downloads and `iterparse` passes will take longer and may need a higher `urllib` timeout if it stalls.
+
+<ElicitationsGroup message="If you run into issues after updating:">
+  <Elicitation label="Download times out" query="merge_epg.py timed out downloading share-all. How should I increase the timeout?"/>
+  <Elicitation label="Verify channel match" query="How do I check which channel IDs matched MovieSphere from share-all?"/>
+</ElicitationsGroup>
