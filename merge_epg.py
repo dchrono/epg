@@ -2,36 +2,42 @@
 """Merge several XMLTV guides into one merged_epg.xml.gz (Python 3.8+, no extras)."""
 import gzip, os, re, shutil, sys, tempfile, urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 
 # ---- SETTINGS ----
 OUTPUT = "merged_epg.xml.gz"
 
 E = "https://epgshare01.online/epgshare01/epg_ripper_"
 I = "https://iptv-epg.org/files/epg-"
-# Order = priority: the first source with a channel ID keeps that ID.
+# Order = priority: IPTV-EPG is primary; EPGshare and other feeds are fallbacks.
 SOURCES = [
-    ("share-us", E + "US2.xml.gz"),
-    ("share-uslocal", E + "US_LOCALS1.xml.gz"),
-    ("share-ussport", E + "US_SPORTS1.xml.gz"),
-    ("share-ca", E + "CA2.xml.gz"),
-    ("share-uk", E + "UK1.xml.gz"),
-    ("share-gr", E + "GR1.xml.gz"),
     ("iptv-us", I + "us.xml"),
     ("iptv-ca", I + "ca.xml"),
     ("iptv-uk", I + "uk.xml"),
     ("iptv-gr", I + "gr.xml"),
+    ("share-us", E + "US2.xml.gz"),
+    ("share-uslocal", E + "US_LOCALS1.xml.gz"),
+    ("share-ussport", E + "US_SPORTS1.xml.gz"),
+    ("share-ca", E + "CA2.xml.gz"),
+    ("share-in", E + "IN1.xml.gz"),
+    ("share-uk", E + "UK1.xml.gz"),
+    ("share-gr", E + "GR1.xml.gz"),
     ("roku", "https://github.com/matthuisman/i.mjh.nz/raw/master/Roku/all.xml"),
     ("pluto", "https://i.mjh.nz/PlutoTV/all.xml.gz"),
     ("samsung-ca", "https://i.mjh.nz//SamsungTVPlus/ca.xml"),
+    ("plex-us", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/us.xml"),
     ("plex-gb", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/gb.xml"),
+    # Dedicated EPGshare source for placeholder channels and their programme data.
     ("dummy", E + "DUMMY_CHANNELS.xml.gz"),
 ]
 # ------------------
+
 
 def download(url, path):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
         shutil.copyfileobj(r, f)
+
 
 def elements(path, tag):
     with open(path, "rb") as f:
@@ -44,6 +50,7 @@ def elements(path, tag):
                 if el.tag == tag:
                     yield el
                 root.clear()
+
 
 # ---- CHANNEL FILTER ----
 # Station call letters for your local entries (every station listed is kept)
@@ -63,9 +70,16 @@ WCMU WXXI
 CBMT CBUT CBRT CBXT CJNT CKVU CKAL CKEM
 CFCF CIVT CFCN CFRN CFPL CIVI CKNY CKCW CKMI CIII CHAN
 """.split()
-# Keep every channel whose name STARTS with one of these
-FAMILIES = ["skycinema", "skysports", "beinsport", "tsn"]
-# Other spellings for names on your list
+# Keep every channel whose normalized name STARTS with one of these.
+FAMILIES = [
+    "skycinema", "skysports", "beinsport", "tsn",
+    "action+", "actionplus",
+    "freemovies+", "freemoviesplus",
+    "horror+", "horrorplus",
+    "christmas+", "christmasplus",
+    "starmovies", "starzencoreaction", "staraction",
+]
+# Other spellings for names on your list. Each key is a canonical name in channels.txt.
 ALIASES = {
     "A&E": ["A and E"], "Al Jazerra": ["Al Jazeera", "Al Jazeera English"],
     "BET★": ["BET"], "Nickleodeon": ["Nickelodeon"], "NickToons": ["Nicktoons"],
@@ -78,16 +92,77 @@ ALIASES = {
     "FS1": ["Fox Sports 1"], "FS2": ["Fox Sports 2"], "NHL": ["NHL Network"],
     "MLB": ["MLB Network"], "NBA Network": ["NBA TV"], "Food": ["Food Network"],
     "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere"],
+    "BOUNCE": ["Bounce TV", "Bounce"],
+    "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
+    "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
+    "OUTtv Proud": ["OUTtvProud", "OUTtv Proud"],
+    "POSITV": ["POITIV", "POSITIV TV", "POSITV TV", "POSITIV", "POSI TV"],
+    "At the Movies by WB": ["At the Movies (WB)", "At the Movies by Warner Bros.", "At the Movies"],
+    "Classic Cinema by WB": ["Classic Cinema (WB)", "Classic Cinema by Warner Bros.", "Classic Cinema"],
+    "Star Movies": ["Star Movies HD", "STAR Movies", "Star Movies Select HD"],
+    "Star Action": ["Star Action", "Starz Encore Action", "Starz Encore Action HD"],
+}
+# These channel groups are retained even if not currently listed in channels.txt.
+PINNED_CHANNELS = {
+    "BOUNCE": ["Bounce TV", "Bounce"],
+    "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
+    "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
+    "OUTtv Proud": ["OUTtvProud", "OUTtv Proud"],
+    "POSITV": ["POITIV", "POSITIV TV", "POSITV TV", "POSITIV", "POSI TV"],
+    "At the Movies by WB": ["At the Movies (WB)", "At the Movies by Warner Bros.", "At the Movies"],
+    "Classic Cinema by WB": ["Classic Cinema (WB)", "Classic Cinema by Warner Bros.", "Classic Cinema"],
+    "Star Movies": ["Star Movies", "Star Movies HD", "Star Movies Select HD"],
+    # EPGshare's matching US channel is labelled Starz Encore Action HD.
+    "Star Action": ["Star Action", "Starz Encore Action", "Starz Encore Action HD"],
 }
 # Keep everything from these sources (Greek names are often in Greek letters)
 KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
 NOISE = {"hd", "fhd", "uhd", "sd", "hdtv", "channel", "network", "the", "east", "feed",
          "us", "us2", "ca", "ca2", "uk", "uk1"}
 CALLS = re.compile(r"(?<![A-Z])(" + "|".join(STATIONS) + r")(?:[-.]?(?:DT|TV|HD|LD|CD)\d?)?(?![A-Z])")
+RADIO_WORD = re.compile(r"(?<![A-Z0-9])radio(?![A-Z0-9])", re.I)
+RADIO_SUFFIX = re.compile(r"(?:^|[._-])(?:fm|am)(?:[._-]|\d|$)", re.I)
+VIG_WORD = re.compile(r"(?<![A-Z0-9])VIG(?![A-Z0-9])", re.I)
+UK_WORD = re.compile(r"(?<![A-Z0-9])UK(?![A-Z0-9])", re.I)
+XITE_WORD = re.compile(r"(?<![A-Z0-9])xite(?![A-Z0-9])", re.I)
+
 
 def key(text):
     text = re.sub(r"[.\s]and[.\s]", "&", (text or "").casefold())
     return "".join(t for t in re.findall(r"[^\W_]+|[&+!]", text) if t not in NOISE)
+
+
+def is_radio(cid, labels):
+    """Identify radio-labelled services and IDs with explicit AM/FM suffixes.
+
+    Radio-Canada-branded television services are not radio stations, so they are
+    exempt unless their display name explicitly identifies a radio service.
+    """
+    id_text = cid or ""
+    text = " ".join([id_text] + labels)
+    if RADIO_WORD.search(text):
+        normalized = " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
+        if "radio canada" in normalized and re.search(r"\b(?:tele|télé|tv)\b", text, re.I):
+            return False
+        return True
+    return bool(RADIO_SUFFIX.search(id_text))
+
+
+def excluded(tag, cid, labels):
+    text = " ".join([cid or ""] + labels)
+    # Remove XITE under any name/ID variant, from every source.
+    if XITE_WORD.search(text):
+        return "XITE"
+    # Exclude UK Sky Sports+ only when the record is explicitly marked VIG.
+    is_uk = tag in ("share-uk", "iptv-uk") or UK_WORD.search(text)
+    compact = re.sub(r"[^a-z0-9+]", "", text.casefold())
+    is_sky_sports_plus = "skysports+" in compact or "skysportsplus" in compact
+    if is_uk and is_sky_sports_plus and VIG_WORD.search(text):
+        return "UK VIG Sky Sports+"
+    if is_radio(cid, labels):
+        return "radio"
+    return None
+
 
 def select(found):
     with open("channels.txt", encoding="utf-8-sig") as f:
@@ -96,24 +171,36 @@ def select(found):
     for name in filter(None, names):
         for variant in [name] + ALIASES.get(name, []):
             wanted[key(variant)] = name
+
+    pinned_keys = {key(variant) for variants in PINNED_CHANNELS.values()
+                   for variant in variants}
     kept, hit = [], set()
+    removed = Counter()
     for tag, cid, ch in found:
         labels = [cid or ""] + [d.text or "" for d in ch.findall("display-name")]
+        reason = excluded(tag, cid, labels)
+        if reason:
+            removed[reason] += 1
+            continue
         keys = [key(x) for x in labels]
         matches = {wanted[k] for k in keys if k in wanted}
         hit |= matches
-        if (matches or tag in KEEP_ALL
+        pinned_match = any(k in pinned_keys for k in keys)
+        if (matches or pinned_match or tag in KEEP_ALL
                 or any(k.startswith(f) for k in keys for f in FAMILIES)
                 or any(CALLS.search(x.upper()) for x in labels)):
             kept.append((tag, cid, ch))
     missing = sorted(set(filter(None, names)) - hit)
     print(f"Kept {len(kept)} of {len(found)} entries")
-    print("No name match (local and Greek ones may still be covered):", ", ".join(missing))
+    print("Removed by exclusion:", ", ".join(f"{k}={v}" for k, v in sorted(removed.items())) or "none")
+    print("No name match (local, pinned, and Greek ones may still be covered):", ", ".join(missing))
     return kept
+
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         files, found = {}, []
+        source_channels = Counter()
         for tag, url in SOURCES:
             print("Downloading", tag)
             files[tag] = os.path.join(tmp, tag)
@@ -122,6 +209,7 @@ def main():
                 for ch in elements(files[tag], "channel"):
                     cid = ch.get("id")
                     found.append((tag, cid, ch))
+                    source_channels[tag] += 1
             except Exception as err:
                 # Stop, so yesterday's good file (and your assignments) stay intact.
                 sys.exit(f"FAILED on {tag}: {err}\nOld guide left unchanged.")
@@ -144,6 +232,7 @@ def main():
             channels.append(ch)
 
         part = OUTPUT + ".part"
+        source_programmes = Counter()
         with gzip.open(part, "wb") as out:
             out.write(b'<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n')
             for ch in channels:
@@ -151,6 +240,7 @@ def main():
             for tag, _ in SOURCES:
                 print("Merging", tag)
                 for p in elements(files[tag], "programme"):
+                    source_programmes[tag] += 1
                     new = ids.get((tag, p.get("channel")))
                     if new is None:
                         continue
@@ -158,7 +248,11 @@ def main():
                     out.write(ET.tostring(p, encoding="utf-8"))
             out.write(b"</tv>\n")
         os.replace(part, OUTPUT)
+    if "dummy" in source_channels:
+        print(f"DUMMY loaded: {source_channels['dummy']} channel records; "
+              f"{source_programmes['dummy']} programme records scanned.")
     print(f"Done: {len(channels)} channels, {os.path.getsize(OUTPUT)/1e6:.1f} MB")
+
 
 if __name__ == "__main__":
     main()
