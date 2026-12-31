@@ -25,6 +25,7 @@ SOURCES = [
     ("roku", "https://github.com/matthuisman/i.mjh.nz/raw/master/Roku/all.xml"),
     ("pluto", "https://i.mjh.nz/PlutoTV/all.xml.gz"),
     ("samsung-ca", "https://i.mjh.nz//SamsungTVPlus/ca.xml"),
+    ("samsung-us", "https://i.mjh.nz/SamsungTVPlus/us.xml.gz"),
     ("plex-us", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/us.xml"),
     ("plex-gb", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/gb.xml"),
     # Dedicated EPGshare source for placeholder channels and their programme data.
@@ -63,6 +64,7 @@ WFOR WTSP WKMG WPEC WINK WCTV WJAX
 WNBC WPTZ
 WTMJ WMTV WGBA WEAU WJFW
 WTTG
+KTVI WNNE KFXO
 WJBK WXMI WSMH WSYM WFQX
 KPTV KLSR KMVU
 WPIX
@@ -77,7 +79,7 @@ FAMILIES = [
     "freemovies+", "freemoviesplus",
     "horror+", "horrorplus",
     "christmas+", "christmasplus",
-    "starmovies", "starzencoreaction", "staraction",
+    "starmovies", "staraction", "starsaction",
 ]
 # Other spellings for names on your list. Each key is a canonical name in channels.txt.
 ALIASES = {
@@ -102,7 +104,8 @@ ALIASES = {
     "Star Movies": ["Star Movies HD", "STAR Movies", "Star Movies Select HD"],
     "Sony Movies": ["Sony Movie Channel", "Sony Movie Channel HD", "Sony Movies"],
     "MGM Presents (Western)": ["MGM Presents: Westerns", "MGM Presents Westerns", "MGM Presents Western"],
-    "Star Action": ["Star Action", "Starz Encore Action", "Starz Encore Action HD"],
+    "Star Action": ["Star Action", "STAR ACTION", "Star Action HD", "Stars Action"],
+    "Entertainment Tonight": ["ET"],
 }
 # These channel groups are retained even if not currently listed in channels.txt.
 PINNED_CHANNELS = {
@@ -114,8 +117,7 @@ PINNED_CHANNELS = {
     "At the Movies by WB": ["At the Movies (WB)", "At the Movies by Warner Bros.", "At the Movies"],
     "Classic Cinema by WB": ["Classic Cinema (WB)", "Classic Cinema by Warner Bros.", "Classic Cinema"],
     "Star Movies": ["Star Movies", "Star Movies HD", "Star Movies Select HD"],
-    # EPGshare's matching US channel is labelled Starz Encore Action HD.
-    "Star Action": ["Star Action", "Starz Encore Action", "Starz Encore Action HD"],
+    "Star Action": ["Star Action", "STAR ACTION", "Star Action HD", "Stars Action"],
 }
 # Keep everything from these sources (Greek names are often in Greek letters)
 KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
@@ -188,9 +190,15 @@ def select(found):
         matches = {wanted[k] for k in keys if k in wanted}
         hit |= matches
         pinned_match = any(k in pinned_keys for k in keys)
-        if (matches or pinned_match or tag in KEEP_ALL
+        samsung_et = tag == "samsung-us" and cid == "USAJ350011506"
+        if (matches or pinned_match or samsung_et or tag in KEEP_ALL
                 or any(k.startswith(f) for k in keys for f in FAMILIES)
                 or any(CALLS.search(x.upper()) for x in labels)):
+            if samsung_et and not any(key(d.text) == key("Entertainment Tonight")
+                                      for d in ch.findall("display-name")):
+                full_name = ET.Element("display-name")
+                full_name.text = "Entertainment Tonight"
+                ch.insert(0, full_name)
             kept.append((tag, cid, ch))
     missing = sorted(set(filter(None, names)) - hit)
     print(f"Kept {len(kept)} of {len(found)} entries")
