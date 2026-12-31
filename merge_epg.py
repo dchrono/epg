@@ -29,7 +29,6 @@ SOURCES = [
     ("samsung-us", "https://i.mjh.nz/SamsungTVPlus/us.xml.gz"),
     ("plex-us", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/us.xml"),
     ("plex-gb", "https://raw.githubusercontent.com/matthuisman/i.mjh.nz/refs/heads/master/Plex/gb.xml"),
-    ("share-all", E + "ALL_SOURCES1.xml.gz"),
     # Dedicated EPGshare source for placeholder channels and their programme data.
     ("dummy", E + "DUMMY_CHANNELS.xml.gz"),
 ]
@@ -283,12 +282,4 @@ if __name__ == "__main__":
     main()
 ```[cite: 1]
 
-### Verification
-1. Run `python3 merge_epg.py` and verify `Downloading share-all` succeeds without `FAILED on share-all`.
-2. Confirm stdout does not list your `channels.txt` MovieSphere entry under `No name match`.
-3. Note on runtime/size: `ALL_SOURCES1.xml.gz` is typically much larger than regional feeds, so downloads and `iterparse` passes will take longer and may need a higher `urllib` timeout if it stalls.
-
-<ElicitationsGroup message="If you run into issues after updating:">
-  <Elicitation label="Download times out" query="merge_epg.py timed out downloading share-all. How should I increase the timeout?"/>
-  <Elicitation label="Verify channel match" query="How do I check which channel IDs matched MovieSphere from share-all?"/>
-</ElicitationsGroup>
+If you still want `ALL_SOURCES1.xml.gz` later, paste the exact error/last printed line from your run and I can tell you whether it was a timeout, HTTP error, or XML parse error.
