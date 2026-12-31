@@ -21,6 +21,7 @@ SOURCES = [
     ("share-ca", E + "CA2.xml.gz"),
     ("share-in", E + "IN1.xml.gz"),
     ("share-uk", E + "UK1.xml.gz"),
+    ("share-all", E + "ALL_SOURCES1.xml.gz"),
     ("share-gr", E + "GR1.xml.gz"),
     ("share-plex", E + "PLEX1.xml.gz"),
     ("roku", "https://github.com/matthuisman/i.mjh.nz/raw/master/Roku/all.xml"),
