@@ -80,7 +80,7 @@ ALIASES = {
     "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere"],
 }
 # Keep everything from these sources (Greek names are often in Greek letters)
-KEEP_ALL = ["share-gr", "iptv-gr"]
+KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
 NOISE = {"hd", "fhd", "uhd", "sd", "hdtv", "channel", "network", "the", "east", "feed",
          "us", "us2", "ca", "ca2", "uk", "uk1"}
 CALLS = re.compile(r"(?<![A-Z])(" + "|".join(STATIONS) + r")(?:[-.]?(?:DT|TV|HD|LD|CD)\d?)?(?![A-Z])")
