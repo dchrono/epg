@@ -94,7 +94,7 @@ ALIASES = {
     "WeTV": ["WE tv"], "Discovery Science": ["Science"], "SyFy": ["Syfy"],
     "FS1": ["Fox Sports 1"], "FS2": ["Fox Sports 2"], "NHL": ["NHL Network"],
     "MLB": ["MLB Network"], "NBA Network": ["NBA TV"], "Food": ["Food Network"],
-    "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere", "PEACOCKTV - MovieSphere by Lionsgate"],
+    "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere", "PEACOCKTV - MovieSphere by Lionsgate"], "MovieSphere by Lionsgate": ["MovieSphere", "Moviesphere.au", "PEACOCKTV - MovieSphere by Lionsgate"],
     "BOUNCE": ["Bounce TV", "Bounce"],
     "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
