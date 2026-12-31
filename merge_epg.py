@@ -22,6 +22,7 @@ SOURCES = [
     ("share-in", E + "IN1.xml.gz"),
     ("share-uk", E + "UK1.xml.gz"),
     ("share-gr", E + "GR1.xml.gz"),
+    ("share-plex", E + "PLEX1.xml.gz"),
     ("roku", "https://github.com/matthuisman/i.mjh.nz/raw/master/Roku/all.xml"),
     ("pluto", "https://i.mjh.nz/PlutoTV/all.xml.gz"),
     ("samsung-ca", "https://i.mjh.nz//SamsungTVPlus/ca.xml"),
@@ -154,6 +155,14 @@ def is_radio(cid, labels):
 
 def excluded(tag, cid, labels):
     text = " ".join([cid or ""] + labels)
+    # Channels that must come from one particular source.
+    keys = {key(x) for x in labels}
+    if tag != "iptv-us" and keys & {"action+", "actionplus"}:
+        return "Action Plus: iptv-epg only"
+    if tag != "share-plex" and keys & {"moviesphere", "moviespherebylionsgate"}:
+        return "MovieSphere: epgshare only"
+    if tag.startswith("share-") and any("mgmpresents" in k for k in keys):
+        return "MGM Presents: not from epgshare"
     # Remove XITE under any name/ID variant, from every source.
     if XITE_WORD.search(text):
         return "XITE"
