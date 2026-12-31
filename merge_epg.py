@@ -100,6 +100,8 @@ ALIASES = {
     "At the Movies by WB": ["At the Movies (WB)", "At the Movies by Warner Bros.", "At the Movies"],
     "Classic Cinema by WB": ["Classic Cinema (WB)", "Classic Cinema by Warner Bros.", "Classic Cinema"],
     "Star Movies": ["Star Movies HD", "STAR Movies", "Star Movies Select HD"],
+    "Sony Movies": ["Sony Movie Channel", "Sony Movie Channel HD", "Sony Movies"],
+    "MGM Presents (Western)": ["MGM Presents: Westerns", "MGM Presents Westerns", "MGM Presents Western"],
     "Star Action": ["Star Action", "Starz Encore Action", "Starz Encore Action HD"],
 }
 # These channel groups are retained even if not currently listed in channels.txt.
