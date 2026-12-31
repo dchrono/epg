@@ -94,13 +94,7 @@ ALIASES = {
     "WeTV": ["WE tv"], "Discovery Science": ["Science"], "SyFy": ["Syfy"],
     "FS1": ["Fox Sports 1"], "FS2": ["Fox Sports 2"], "NHL": ["NHL Network"],
     "MLB": ["MLB Network"], "NBA Network": ["NBA TV"], "Food": ["Food Network"],
-    "Showtime": ["Paramount+ with Showtime"],
-    "MovieSphere by Lionsgate": [
-        "MovieSphere",
-        "MovieSphere.au",
-        "MovieSphere AU",
-        "PEACOCKTV - MovieSphere by Lionsgate",
-    ],
+    "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere", "PEACOCKTV - MovieSphere by Lionsgate"],
     "BOUNCE": ["Bounce TV", "Bounce"],
     "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
@@ -121,7 +115,6 @@ PINNED_CHANNELS = {
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
     "OUTtv Proud": ["OUTtvProud", "OUTtv Proud"],
     "POSITV": ["POITIV", "POSITIV TV", "POSITV TV", "POSITIV", "POSI TV"],
-    "MovieSphere AU": ["MovieSphere.au", "MovieSphere AU", "MovieSphere by Lionsgate"],
     "At the Movies by WB": ["At the Movies (WB)", "At the Movies by Warner Bros.", "At the Movies"],
     "Classic Cinema by WB": ["Classic Cinema (WB)", "Classic Cinema by Warner Bros.", "Classic Cinema"],
     "Star Movies": ["Star Movies", "Star Movies HD", "Star Movies Select HD"],
@@ -130,7 +123,7 @@ PINNED_CHANNELS = {
 # Keep everything from these sources (Greek names are often in Greek letters)
 KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
 NOISE = {"hd", "fhd", "uhd", "sd", "hdtv", "channel", "network", "the", "east", "feed",
-         "us", "us2", "ca", "ca2", "uk", "uk1", "au"}
+         "us", "us2", "ca", "ca2", "uk", "uk1"}
 CALLS = re.compile(r"(?<![A-Z])(" + "|".join(STATIONS) + r")(?:[-.]?(?:DT|TV|HD|LD|CD)\d?)?(?![A-Z])")
 RADIO_WORD = re.compile(r"(?<![A-Z0-9])radio(?![A-Z0-9])", re.I)
 RADIO_SUFFIX = re.compile(r"(?:^|[._-])(?:fm|am)(?:[._-]|\d|$)", re.I)
@@ -280,6 +273,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-```[cite: 1]
-
-If you still want `ALL_SOURCES1.xml.gz` later, paste the exact error/last printed line from your run and I can tell you whether it was a timeout, HTTP error, or XML parse error.
