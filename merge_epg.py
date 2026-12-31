@@ -94,7 +94,7 @@ ALIASES = {
     "WeTV": ["WE tv"], "Discovery Science": ["Science"], "SyFy": ["Syfy"],
     "FS1": ["Fox Sports 1"], "FS2": ["Fox Sports 2"], "NHL": ["NHL Network"],
     "MLB": ["MLB Network"], "NBA Network": ["NBA TV"], "Food": ["Food Network"],
-    "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere"],
+    "Showtime": ["Paramount+ with Showtime"], "MovieSphere by Lionsgate": ["MovieSphere", "PEACOCKTV - MovieSphere by Lionsgate"],
     "BOUNCE": ["Bounce TV", "Bounce"],
     "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
@@ -159,8 +159,6 @@ def excluded(tag, cid, labels):
     keys = {key(x) for x in labels}
     if tag != "iptv-us" and keys & {"action+", "actionplus"}:
         return "Action Plus: iptv-epg only"
-    if tag != "share-plex" and keys & {"moviesphere", "moviespherebylionsgate"}:
-        return "MovieSphere: epgshare only"
     if tag.startswith("share-") and any("mgmpresents" in k for k in keys):
         return "MGM Presents: not from epgshare"
     # Remove XITE under any name/ID variant, from every source.
