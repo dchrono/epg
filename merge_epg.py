@@ -21,8 +21,10 @@ SOURCES = [
     ("share-ca", E + "CA2.xml.gz"),
     ("share-in", E + "IN1.xml.gz"),
     ("share-uk", E + "UK1.xml.gz"),
-    ("share-all", E + "ALL_SOURCES1.xml.gz"),
     ("share-gr", E + "GR1.xml.gz"),
+    # Broad EPGshare catalogue; exclusive-channel filtering below prevents it
+    # from overriding the dedicated IPTV-EPG listings.
+    ("share-all", E + "ALL_SOURCES1.xml.gz"),
     ("share-plex", E + "PLEX1.xml.gz"),
     ("roku", "https://github.com/matthuisman/i.mjh.nz/raw/master/Roku/all.xml"),
     ("pluto", "https://i.mjh.nz/PlutoTV/all.xml.gz"),
@@ -109,6 +111,85 @@ ALIASES = {
     "Star Action": ["Star Action", "STAR ACTION", "Star Action HD", "Stars Action"],
     "Entertainment Tonight": ["ET"],
 }
+# Confirmed IPTV-EPG-exclusive channels. US brands use iptv-us; Canadian
+# English- and French-language services use iptv-ca. These rules apply to
+# channel definitions AND programme records from every other source.
+EXCLUSIVE_US = [
+    "Disney Channel", "Disney Junior", "Disney XD", "Nickelodeon",
+    "Nicktoons", "Nick Jr.", "Cartoon Network", "Adult Swim", "Boomerang",
+    "Discovery Channel", "Discovery Science", "Discovery Life", "Animal Planet",
+    "TLC", "Investigation Discovery", "History Channel", "History2 / H2",
+    "A&E", "AMC", "HBO", "HBO2", "HBO Family", "Cinemax", "Showtime",
+    "Starz", "FX", "FXX", "FXM", "Comedy Central", "MTV", "VH1", "E!",
+    "Bravo", "USA Network", "Syfy", "Lifetime", "Freeform",
+    "National Geographic", "Nat Geo Wild", "ABC", "CBS", "NBC", "FOX",
+    "The CW", "PBS", "MyNetworkTV", "MeTV", "Ion Television",
+]
+EXCLUSIVE_CA = [
+    "CBC", "CBC News Network", "CTV", "CTV2", "Global", "Citytv", "CHCH",
+    "CP24", "CTV News Channel", "Showcase", "W Network", "YTV", "Treehouse",
+    "Family Channel", "CMT Canada", "Much", "Slice", "HGTV Canada",
+    "Food Network Canada", "History Canada", "National Geographic Canada",
+    "Discovery Canada", "TSN", "Sportsnet", "BNN Bloomberg", "CPAC English",
+    "APTN English", "ICI Radio-Canada Télé", "TVA", "Noovo", "Télé-Québec",
+    "RDS", "LCN", "TV5 Québec Canada", "Canal D", "Historia", "Séries Plus",
+    "Z", "VRAK",
+]
+
+# Common display-name variants. Matching is exact after normalization, so a
+# channel such as Fox News or Disney Junior is not mistaken for FOX/Disney.
+EXCLUSIVE_ALIASES = {
+    "Disney Channel": ["Disney Channel US", "Disney Channel USA"],
+    "Nick Jr.": ["Nick Jr", "Nickelodeon Jr"],
+    "History2 / H2": ["History 2", "History2", "H2", "History Channel 2"],
+    "A&E": ["A and E", "A & E", "A&E Network"],
+    "E!": ["E! Entertainment", "E Entertainment Television"],
+    "Nat Geo Wild": ["National Geographic Wild", "Nat Geo Wild"],
+    "FXM": ["FX Movie Channel", "FX Movies", "FX Movie"],
+    "The CW": ["CW", "CW Network"],
+    "MyNetworkTV": ["My Network TV", "MyNetwork TV"],
+    "Ion Television": ["ION", "ION TV", "ION Television"],
+    "CBC News Network": ["CBC News", "CBC Newsworld"],
+    "CTV News Channel": ["CTV Newsnet"],
+    "W Network": ["W Network Canada"],
+    "Food Network Canada": ["Food Network CA"],
+    "History Canada": ["History Channel Canada", "History (Canada)"],
+    "National Geographic Canada": ["National Geographic CA", "Nat Geo Canada"],
+    "Discovery Canada": ["Discovery Channel Canada"],
+    "ICI Radio-Canada Télé": ["Ici Radio Canada Tele", "Radio-Canada Télé", "Radio Canada Television"],
+    "Télé-Québec": ["Tele Quebec", "Télé Quebec"],
+    "TV5 Québec Canada": ["TV5 Quebec", "TV5 Quebec Canada"],
+    "Séries Plus": ["Series Plus", "Séries+"],
+}
+
+# Locale/language suffixes commonly appended by EPG providers. Removing these
+# only at the end catches e.g. "Disney Channel GR" without broad substring
+# matching unrelated channels.
+LOCALE_SUFFIXES = {
+    "gr", "greece", "greek", "ellada", "el", "es", "esp", "espana",
+    "spain", "españa", "spanish", "pt", "por", "portugal", "portuguese", "br",
+    "de", "ger", "germany", "german", "fr", "fra", "french", "it",
+    "ita", "italy", "italian", "nl", "dutch", "ru", "russian", "tr",
+    "turkish", "ar", "arabic", "pl", "polish", "ro", "romanian",
+    "hu", "hungarian", "cz", "czech", "sk", "slovak", "hr",
+    "croatian", "rs", "serbian", "bg", "bulgarian", "se", "swedish",
+    "no", "norwegian", "dk", "danish", "fi", "finnish", "latino",
+    "latam", "latin", "international", "world",
+}
+
+def _strip_locale_suffix(normalized):
+    # key() has already removed punctuation and quality words.
+    changed = True
+    while changed:
+        changed = False
+        for suffix in sorted(LOCALE_SUFFIXES, key=len, reverse=True):
+            if normalized.endswith(suffix) and len(normalized) > len(suffix) + 2:
+                normalized = normalized[:-len(suffix)]
+                changed = True
+                break
+    return normalized
+
+
 # These channel groups are retained even if not currently listed in channels.txt.
 PINNED_CHANNELS = {
     "BOUNCE": ["Bounce TV", "Bounce"],
@@ -121,7 +202,8 @@ PINNED_CHANNELS = {
     "Star Movies": ["Star Movies", "Star Movies HD", "Star Movies Select HD"],
     "Star Action": ["Star Action", "STAR ACTION", "Star Action HD", "Stars Action"],
 }
-# Keep everything from these sources (Greek names are often in Greek letters)
+# Keep everything from these sources (Greek names are often in Greek letters).
+# share-all is intentionally not here: it is filtered through channels.txt.
 KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
 NOISE = {"hd", "fhd", "uhd", "sd", "hdtv", "channel", "network", "the", "east", "feed",
          "us", "us2", "ca", "ca2", "uk", "uk1"}
@@ -136,6 +218,21 @@ XITE_WORD = re.compile(r"(?<![A-Z0-9])xite(?![A-Z0-9])", re.I)
 def key(text):
     text = re.sub(r"[.\s]and[.\s]", "&", (text or "").casefold())
     return "".join(t for t in re.findall(r"[^\W_]+|[&+!]", text) if t not in NOISE)
+
+
+EXCLUSIVE_SOURCE_BY_KEY = {}
+for _tag, _channels in (("iptv-us", EXCLUSIVE_US), ("iptv-ca", EXCLUSIVE_CA)):
+    for _channel in _channels:
+        for _variant in [_channel] + EXCLUSIVE_ALIASES.get(_channel, []):
+            EXCLUSIVE_SOURCE_BY_KEY[key(_variant)] = _tag
+
+def exclusive_source(labels):
+    """Return the sole permitted IPTV-EPG source for a confirmed channel."""
+    for label in labels:
+        normalized = _strip_locale_suffix(key(label))
+        if normalized in EXCLUSIVE_SOURCE_BY_KEY:
+            return EXCLUSIVE_SOURCE_BY_KEY[normalized]
+    return None
 
 
 def is_radio(cid, labels):
@@ -156,6 +253,9 @@ def is_radio(cid, labels):
 
 def excluded(tag, cid, labels):
     text = " ".join([cid or ""] + labels)
+    permitted_source = exclusive_source(labels)
+    if permitted_source and tag != permitted_source:
+        return f"IPTV-EPG exclusive ({permitted_source})"
     # Channels that must come from one particular source.
     keys = {key(x) for x in labels}
     if tag != "iptv-us" and keys & {"action+", "actionplus"}:
