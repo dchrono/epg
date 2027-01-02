@@ -194,6 +194,8 @@ def _strip_locale_suffix(normalized):
 
 # These channel groups are retained even if not currently listed in channels.txt.
 PINNED_CHANNELS = {
+    "Smithsonian Channel": ["Smithsonian Channel"],
+    "TCM": ["TCM", "Turner Classic Movies", "Turner Classic"],
     "BOUNCE": ["Bounce TV", "Bounce"],
     "FXM": ["FX Movie Channel", "FX Movies", "FX Movie", "FXM"],
     "Laff More!": ["Laff More", "LAFF More!", "LaffMore"],
@@ -206,7 +208,7 @@ PINNED_CHANNELS = {
 }
 # Keep everything from these sources (Greek names are often in Greek letters).
 # share-all is intentionally not here: it is filtered through channels.txt.
-KEEP_ALL = ["share-gr", "iptv-gr", "dummy"]
+KEEP_ALL = ["iptv-us", "share-gr", "iptv-gr", "dummy"]
 NOISE = {"hd", "fhd", "uhd", "sd", "hdtv", "channel", "network", "the", "east", "feed",
          "us", "us2", "ca", "ca2", "uk", "uk1"}
 CALLS = re.compile(r"(?<![A-Z])(" + "|".join(STATIONS) + r")(?:[-.]?(?:DT|TV|HD|LD|CD)\d?)?(?![A-Z])")
