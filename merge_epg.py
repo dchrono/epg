@@ -122,7 +122,7 @@ EXCLUSIVE_US = [
     "A&E", "AMC", "HBO", "HBO2", "HBO Family", "Cinemax", "Showtime",
     "Starz", "FX", "FXX", "FXM", "Comedy Central", "MTV", "VH1", "E!",
     "Bravo", "USA Network", "Syfy", "Lifetime", "Freeform",
-    "National Geographic", "Nat Geo Wild", "ABC", "CBS", "NBC", "FOX",
+    "National Geographic", "Nat Geo Wild", "Food Network", "ABC", "CBS", "NBC", "FOX",
     "The CW", "PBS", "MyNetworkTV", "MeTV", "Ion Television",
 ]
 EXCLUSIVE_CA = [
@@ -146,6 +146,8 @@ EXCLUSIVE_ALIASES = {
     "E!": ["E! Entertainment", "E Entertainment Television"],
     "Nat Geo Wild": ["National Geographic Wild", "Nat Geo Wild"],
     "FXM": ["FX Movie Channel", "FX Movies", "FX Movie"],
+    "Food Network": ["Food Network US", "Food Network USA", "Food Network (US)"],
+    "Adult Swim": ["Adult Swim US", "Adult Swim USA", "Adult Swim (US)"],
     "The CW": ["CW", "CW Network"],
     "MyNetworkTV": ["My Network TV", "MyNetwork TV"],
     "Ion Television": ["ION", "ION TV", "ION Television"],
@@ -228,6 +230,12 @@ for _tag, _channels in (("iptv-us", EXCLUSIVE_US), ("iptv-ca", EXCLUSIVE_CA)):
 
 def exclusive_source(labels):
     """Return the sole permitted IPTV-EPG source for a confirmed channel."""
+    # `key()` intentionally drops generic words such as "network", which
+    # makes Food Network and Food Network Canada collide. Keep the country
+    # distinction explicit before applying the general normalized lookup.
+    joined = " ".join(labels).casefold()
+    if "food network" in joined:
+        return "iptv-ca" if re.search(r"\b(canada|canadian|ca)\b", joined) else "iptv-us"
     for label in labels:
         normalized = _strip_locale_suffix(key(label))
         if normalized in EXCLUSIVE_SOURCE_BY_KEY:
@@ -298,8 +306,14 @@ def select(found):
         matches = {wanted[k] for k in keys if k in wanted}
         hit |= matches
         pinned_match = any(k in pinned_keys for k in keys)
+        # Always restore these two requested US services from IPTV-EPG,
+        # even if they are absent from channels.txt.
+        restored_us = (
+            tag == "iptv-us"
+            and any(_strip_locale_suffix(k) in {"foodnetwork", "adultswim"} for k in keys)
+        )
         samsung_et = tag == "samsung-us" and cid == "USAJ350011506"
-        if (matches or pinned_match or samsung_et or tag in KEEP_ALL
+        if (matches or pinned_match or restored_us or samsung_et or tag in KEEP_ALL
                 or any(k.startswith(f) for k in keys for f in FAMILIES)
                 or any(CALLS.search(x.upper()) for x in labels)):
             if samsung_et and not any(key(d.text) == key("Entertainment Tonight")
