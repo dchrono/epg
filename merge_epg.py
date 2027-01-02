@@ -116,7 +116,7 @@ ALIASES = {
 # channel definitions AND programme records from every other source.
 EXCLUSIVE_US = [
     "Disney Channel", "Disney Junior", "Disney XD", "Nickelodeon",
-    "Nicktoons", "Nick Jr.", "Cartoon Network", "Adult Swim", "Boomerang",
+    "Nicktoons", "Nick Jr.", "Cartoon Network", "Boomerang",
     "Discovery Channel", "Discovery Science", "Discovery Life", "Animal Planet",
     "TLC", "Investigation Discovery", "History Channel", "History2 / H2",
     "A&E", "AMC", "HBO", "HBO2", "HBO Family", "Cinemax", "Showtime",
@@ -259,7 +259,13 @@ def is_radio(cid, labels):
     return bool(RADIO_SUFFIX.search(id_text))
 
 
+# US Adult Swim on EPGshare. Its ID also names Cartoon Network, so match it exactly.
+ADULT_SWIM_ID = "AdultSwim.com.Cartoon.Network.us2"
+
+
 def excluded(tag, cid, labels):
+    if cid == ADULT_SWIM_ID and tag in ("share-us", "share-all"):
+        return None
     text = " ".join([cid or ""] + labels)
     permitted_source = exclusive_source(labels)
     if permitted_source and tag != permitted_source:
@@ -306,14 +312,21 @@ def select(found):
         matches = {wanted[k] for k in keys if k in wanted}
         hit |= matches
         pinned_match = any(k in pinned_keys for k in keys)
-        # Always restore these two requested US services from IPTV-EPG,
-        # even if they are absent from channels.txt.
+        # Always keep these two requested US services (Food Network from
+        # IPTV-EPG; Adult Swim from IPTV-EPG or EPGshare), even if they
+        # are absent from channels.txt.
+        bases = {_strip_locale_suffix(k) for k in keys}
         restored_us = (
-            tag == "iptv-us"
-            and any(_strip_locale_suffix(k) in {"foodnetwork", "adultswim"} for k in keys)
+            (tag == "iptv-us" and "foodnetwork" in bases)
+            or (tag in ("iptv-us", "share-us", "share-all") and "adultswim" in bases)
         )
         samsung_et = tag == "samsung-us" and cid == "USAJ350011506"
-        if (matches or pinned_match or restored_us or samsung_et or tag in KEEP_ALL
+        adult_swim = cid == ADULT_SWIM_ID and tag in ("share-us", "share-all")
+        if adult_swim:  # put a clear name first so players show "Adult Swim"
+            name = ET.Element("display-name")
+            name.text = "Adult Swim"
+            ch.insert(0, name)
+        if (adult_swim or matches or pinned_match or restored_us or samsung_et or tag in KEEP_ALL
                 or any(k.startswith(f) for k in keys for f in FAMILIES)
                 or any(CALLS.search(x.upper()) for x in labels)):
             if samsung_et and not any(key(d.text) == key("Entertainment Tonight")
